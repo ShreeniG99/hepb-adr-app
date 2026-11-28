@@ -154,6 +154,20 @@ Built with Streamlit. Takes patient inputs and returns real-time ADR risk predic
 
 **Example use case:** A 62-year-old HIV/HBV-coinfected male already on 5 medications — the clinician selects Tenofovir and gets risk scores across all 5 ADR categories before administration.
 
+### Screenshots
+
+**Start screen** — patient input form and organ-system overview
+
+![Start screen](screenshots/home.png)
+
+**Risk prediction** — 45-year-old male on Tenofovir with diuretics and corticosteroids: organ-specific risk cards, comparative chart, drug-interaction analysis and monitoring protocols
+
+![Risk prediction results](screenshots/results.png)
+
+**Model validation** — temporal validation (trained 2020–22, tested 2023–24) with AUC and recall by ADR type
+
+![Model validation](screenshots/validation.png)
+
 ---
 
 ## Tech Stack
