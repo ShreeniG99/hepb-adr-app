@@ -6,7 +6,6 @@ import os
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import seaborn as sns
-import base64
 
 # ─────────────────────────────────────────────────────────────
 # PAGE CONFIG
@@ -19,106 +18,312 @@ st.set_page_config(
 )
 
 # ─────────────────────────────────────────────────────────────
-# BACKGROUND IMAGE
+# NEO-BRUTALIST THEME  (dark canvas, lime accent, hard shadows)
 # ─────────────────────────────────────────────────────────────
-def get_base64_of_bin_file(bin_file):
-    with open(bin_file, 'rb') as f:
-        data = f.read()
-    return base64.b64encode(data).decode()
+# Colour rule for legibility: dark surfaces carry light text (#F5F5F0),
+# bright accent surfaces always carry black text (#0A0A0A).
+INK     = "#0A0A0A"
+CANVAS  = "#0E0E11"
+SURFACE = "#1A1A1F"
+LINE    = "#34343C"
+TEXT    = "#F5F5F0"
+MUTED   = "#B4B4BC"
+LIME    = "#C6F432"
+VIOLET  = "#B48CFF"
+MINT    = "#6EE7B7"
+SKY     = "#7CC8FF"
+PINK    = "#FF8FC7"
+ORANGE  = "#FFB054"
+YELLOW  = "#FFE14D"
+CORAL   = "#FF6B6B"
 
-bg_image_path = "bg_pic.png"
-if os.path.exists(bg_image_path):
-    bg_img_base64 = get_base64_of_bin_file(bg_image_path)
-    bg_img_css = f"""
-    <style>
-        .stApp {{
-            background-image: url("data:image/png;base64,{bg_img_base64}");
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
-        }}
-        .stApp::before {{
-            content: "";
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(255,255,255,0.85);
-            z-index: -1;
-        }}
-    </style>"""
-else:
-    bg_img_css = """
-    <style>
-        .stApp { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
-    </style>"""
+# Matplotlib defaults so every chart matches the UI
+plt.rcParams.update({
+    'font.family':       'DejaVu Sans',
+    'font.weight':       'bold',
+    'figure.facecolor':  SURFACE,
+    'axes.facecolor':    SURFACE,
+    'axes.edgecolor':    TEXT,
+    'axes.linewidth':    2,
+    'axes.labelcolor':   TEXT,
+    'axes.labelweight':  'bold',
+    'axes.titleweight':  'bold',
+    'axes.titlesize':    13,
+    'axes.titlecolor':   TEXT,
+    'xtick.color':       TEXT,
+    'ytick.color':       TEXT,
+    'xtick.major.width': 2,
+    'ytick.major.width': 2,
+    'text.color':        TEXT,
+    'grid.color':        MUTED,
+    'patch.edgecolor':   INK,
+    'patch.linewidth':   2.5,
+    'legend.facecolor':  SURFACE,
+    'legend.edgecolor':  TEXT,
+    'legend.labelcolor': TEXT,
+    'legend.framealpha': 1,
+    'legend.fancybox':   False,
+})
 
-st.markdown(bg_img_css, unsafe_allow_html=True)
-
-# ─────────────────────────────────────────────────────────────
-# CSS
-# ─────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-    :root {
-        --navy:   #002244;
-        --navy2:  #004488;
-        --red:    #e74c3c;
-        --slate:  #2c3e50;
-    }
-    .main-header {
-        background: linear-gradient(135deg, #002244 0%, #004488 100%);
-        padding: 2rem; border-radius: 0 0 20px 20px;
-        color: white; text-align: center;
-        margin-bottom: 2rem;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-    .main-header h1 { color: white !important; font-weight: 700; margin-bottom: 0.5rem; }
-    .main-header p  { color: #ecf0f1; font-size: 1.1rem; }
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
-    .stButton>button {
-        background-color: #004488; color: white;
-        border-radius: 8px; padding: 0.5rem 2rem;
-        border: none; font-weight: 600; width: 100%;
-        transition: all 0.3s ease;
-    }
-    .stButton>button:hover {
-        background-color: #002244;
-        box-shadow: 0 4px 12px rgba(0,34,68,0.2);
-        transform: translateY(-2px);
-    }
+:root {
+    --ink:#0A0A0A; --canvas:#0E0E11; --surface:#1A1A1F; --surface2:#23232A;
+    --line:#34343C; --text:#F5F5F0; --muted:#B4B4BC;
+    --lime:#C6F432; --violet:#B48CFF; --mint:#6EE7B7; --sky:#7CC8FF;
+    --pink:#FF8FC7; --orange:#FFB054; --yellow:#FFE14D; --coral:#FF6B6B;
+    --bw:3px;
+}
 
-    .result-card {
-        background-color: rgba(255,255,255,0.95);
-        padding: 1.5rem; border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        border-left: 5px solid #bdc3c7;
-        margin-bottom: 1rem;
-        transition: transform 0.2s, box-shadow 0.2s;
-        backdrop-filter: blur(10px);
-    }
-    .result-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 6px 16px rgba(0,0,0,0.15);
-    }
-    .risk-low    { border-left-color: #2ecc71 !important; }
-    .risk-medium { border-left-color: #f1c40f !important; }
-    .risk-high   { border-left-color: #e74c3c !important; }
+/* ── Canvas & type ──────────────────────────────────────── */
+.stApp {
+    background-color: var(--canvas);
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1.2px, transparent 1.2px);
+    background-size: 24px 24px;
+    color: var(--text);
+}
+html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input,
+.stMarkdown, [data-testid="stWidgetLabel"] {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+.stApp p, .stApp li, .stApp label, [data-testid="stMarkdownContainer"] { color: var(--text); }
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 {
+    font-family: 'Archivo Black', 'Space Grotesk', sans-serif !important;
+    color: var(--text) !important; letter-spacing: -0.3px; font-weight: 400 !important;
+}
+.stApp h1 *, .stApp h2 *, .stApp h3 *, .stApp h4 * { font-family: inherit; }
+.nb-section, .nb-tag, .nb-sticker, .rc-name, .rc-pct, .nb-stat b,
+.nb-card h4, [data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
+    font-family: 'Archivo Black', 'Space Grotesk', sans-serif !important; font-weight: 400 !important;
+}
+[data-testid="stHeader"] { background: transparent; }
+.block-container { padding-top: 2rem; max-width: 1350px; }
+[data-testid="stWidgetLabel"] p { font-weight: 700 !important; font-size: 0.92rem; color: var(--text) !important; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--muted) !important; }
+.stApp strong, .stApp b { color: inherit; }
 
-    h2, h3 { color: #004488; font-family: 'Segoe UI', sans-serif; }
+/* ── Hero ───────────────────────────────────────────────── */
+.nb-hero {
+    position: relative; background: var(--surface);
+    border: var(--bw) solid var(--text); border-radius: 24px;
+    padding: 2.2rem 2.4rem 2rem; margin-bottom: 2.2rem;
+    box-shadow: 8px 8px 0 var(--lime);
+}
+.nb-hero h1 {
+    color: var(--text) !important; font-size: clamp(2rem, 4.2vw, 3.3rem) !important;
+    line-height: 1.04 !important; margin: 0.6rem 0 0.8rem !important; padding: 0 !important;
+    max-width: 780px;
+}
+.nb-hero h1 .hl {
+    background: var(--lime); color: var(--ink); padding: 0 0.35rem; border-radius: 8px;
+    display: inline-block; transform: rotate(-1.5deg); border: var(--bw) solid var(--ink);
+}
+.nb-hero p.sub { color: var(--muted) !important; font-size: 1.08rem; max-width: 640px; margin: 0; font-weight: 500; }
+.nb-stats { display:flex; gap:0.8rem; flex-wrap:wrap; margin-top:1.4rem; }
+.nb-stat {
+    background: var(--surface2); border: 2px solid var(--line); border-radius: 14px;
+    padding: 0.55rem 0.95rem; min-width: 140px;
+}
+.nb-stat b { display:block; font-size: 1.35rem; color: var(--text); line-height: 1.1; }
+.nb-stat span { color: var(--muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+.nb-tag {
+    display:inline-block; background:var(--violet); color:var(--ink) !important;
+    border:2px solid var(--ink); border-radius:8px; padding:0.22rem 0.7rem;
+    font-size:0.78rem; letter-spacing:0.8px; text-transform: uppercase;
+}
+.nb-sticker {
+    position:absolute; color:var(--ink) !important; border:var(--bw) solid var(--ink);
+    text-transform:uppercase; line-height:1.08; text-align:center;
+}
+.nb-sticker.s1 { right: 2.4rem; top: 2rem; background: var(--lime);
+    transform: rotate(5deg); padding: 1rem 1.2rem; border-radius: 16px; font-size: 1.3rem;
+    box-shadow: 5px 5px 0 var(--violet); }
+.nb-sticker.s2 { right: 2.4rem; bottom: 1.8rem; background: var(--violet);
+    transform: rotate(-4deg); padding: 0.45rem 0.9rem; border-radius: 8px; font-size: 0.8rem;
+    box-shadow: 4px 4px 0 var(--ink); }
+@media (max-width: 1000px) { .nb-sticker { display:none; } }
 
-    .flag-card {
-        background: rgba(255,255,255,0.95);
-        border-radius: 10px;
-        padding: 0.9rem 1.2rem;
-        margin-bottom: 0.6rem;
-        border-left: 4px solid #bdc3c7;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.07);
-    }
-    .flag-active   { border-left-color: #e74c3c !important; background: rgba(231,76,60,0.05) !important; }
-    .flag-inactive { border-left-color: #2ecc71 !important; background: rgba(46,204,113,0.05) !important; }
+/* ── Section labels ─────────────────────────────────────── */
+.nb-section {
+    display:inline-block; background:var(--lime); color:var(--ink) !important;
+    font-size:0.95rem; text-transform:uppercase; letter-spacing:0.5px;
+    padding:0.35rem 0.9rem; border-radius:10px; margin:0.6rem 0 0.9rem;
+    border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--text);
+}
+.nb-section.violet { background: var(--violet); }
+.nb-section.mint   { background: var(--mint); }
+.nb-section.plain  { background: var(--surface2); color: var(--text) !important; border-color: var(--line); box-shadow: 3px 3px 0 var(--lime); }
 
-    [data-testid="stSidebar"] { background-color: rgba(255,255,255,0.95); }
+/* ── Cards ──────────────────────────────────────────────── */
+.nb-card {
+    background: var(--surface); color: var(--text); border: 2px solid var(--line);
+    border-radius: 18px; padding: 1.1rem 1.3rem; margin-bottom: 1rem;
+}
+.nb-card h4 { margin:0 0 0.35rem 0 !important; font-size:1.05rem !important; color: inherit !important; padding: 0 !important; }
+.nb-card p  { margin:0; color: inherit !important; }
+.nb-card.lime, .nb-card.violet, .nb-card.mint, .nb-card.sky, .nb-card.coral,
+.nb-card.yellow, .nb-card.pink, .nb-card.orange {
+    color: var(--ink) !important; border: var(--bw) solid var(--ink);
+    box-shadow: 5px 5px 0 var(--text);
+}
+.nb-card.lime   { background: var(--lime); }   .nb-card.violet { background: var(--violet); }
+.nb-card.mint   { background: var(--mint); }   .nb-card.sky    { background: var(--sky); }
+.nb-card.coral  { background: var(--coral); }  .nb-card.yellow { background: var(--yellow); }
+.nb-card.pink   { background: var(--pink); }   .nb-card.orange { background: var(--orange); }
+.nb-card .k { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; opacity: 0.75; }
+.nb-organ { display:flex; align-items:center; gap:0.7rem; }
+.nb-organ .ico {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--text);
+    display:flex; align-items:center; justify-content:center; font-family:'Archivo Black',sans-serif; font-size: 0.85rem;
+    flex: none;
+}
+
+/* ── Risk cards ─────────────────────────────────────────── */
+.result-card {
+    border: var(--bw) solid var(--ink); border-radius: 18px;
+    padding: 1rem 1.2rem; margin-bottom: 1.1rem; box-shadow: 5px 5px 0 var(--text);
+    transition: transform .12s ease, box-shadow .12s ease; color: var(--ink);
+}
+.result-card:hover { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 var(--text); }
+.result-card .rc-top { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; }
+.result-card .rc-name { font-size:1.05rem; color:var(--ink); }
+.result-card .rc-pct  { font-size:2.4rem; line-height:1; margin-top:0.5rem; color:var(--ink); }
+.result-card .rc-badge {
+    background:var(--ink); color:#fff !important; border-radius:999px;
+    padding:0.22rem 0.75rem; font-weight:700; font-size:0.76rem; white-space:nowrap;
+    text-transform: uppercase; letter-spacing: 0.4px;
+}
+.result-card .rc-bar { height:12px; background:rgba(255,255,255,0.65); border:2px solid var(--ink); border-radius:999px; margin-top:0.7rem; overflow:hidden; }
+.result-card .rc-bar > div { height:100%; background:var(--ink); }
+.result-card .rc-delta {
+    display:inline-block; margin-top:0.6rem; background:var(--ink); color:#fff !important;
+    border-radius:6px; padding:0.12rem 0.55rem; font-size:0.76rem; font-weight:700;
+}
+.risk-low    { background: var(--mint); }
+.risk-medium { background: var(--yellow); }
+.risk-high   { background: var(--coral); }
+
+/* ── Buttons ────────────────────────────────────────────── */
+.stButton > button {
+    background: var(--lime) !important; color: var(--ink) !important;
+    border: var(--bw) solid var(--ink) !important; border-radius: 16px !important;
+    box-shadow: 5px 5px 0 var(--violet) !important; padding: 0.8rem 1.5rem !important;
+    width: 100%; transition: transform .1s ease, box-shadow .1s ease;
+}
+.stButton > button p {
+    font-family:'Archivo Black',sans-serif !important; font-size:1.05rem !important;
+    text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink) !important;
+}
+.stButton > button:hover  { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 var(--violet) !important; }
+.stButton > button:active { transform: translate(4px,4px);  box-shadow: 1px 1px 0 var(--violet) !important; }
+.stButton > button:focus:not(:active) { border-color: var(--ink) !important; color: var(--ink) !important; }
+
+/* ── Tabs (BaseWeb + react-aria builds of Streamlit) ───── */
+[role="tablist"] { gap: 0.6rem !important; border-bottom: none !important; padding: 0.3rem 0 1rem; flex-wrap: wrap; }
+[data-testid="stTab"], [role="tab"] {
+    background: var(--surface) !important; border: 2px solid var(--line) !important; border-radius: 999px !important;
+    padding: 0.5rem 1.3rem !important; height: auto !important; margin: 0 !important;
+}
+[data-testid="stTab"] p, [role="tab"] p {
+    font-family:'Archivo Black',sans-serif !important; font-size:0.9rem !important; color:var(--text) !important;
+    text-transform: uppercase; letter-spacing: 0.4px;
+}
+[data-testid="stTab"][aria-selected="true"], [role="tab"][aria-selected="true"] {
+    background: var(--lime) !important; border: 2px solid var(--ink) !important; box-shadow: 3px 3px 0 var(--violet);
+}
+[data-testid="stTab"][aria-selected="true"] p, [role="tab"][aria-selected="true"] p { color: var(--ink) !important; }
+[role="tablist"] > div:not([role="tab"]):not([data-testid="stTab"]) { display:none !important; }
+[data-baseweb="tab-highlight"], [data-baseweb="tab-border"] { display:none !important; }
+
+/* ── Containers / expanders ─────────────────────────────── */
+.st-key-patient_form {
+    background: var(--surface); border: 2px solid var(--line) !important; border-radius: 22px !important;
+    padding: 1.2rem 1.2rem 1rem !important; box-shadow: 6px 6px 0 var(--violet);
+}
+[data-testid="stExpander"] details {
+    background: var(--surface); border: 2px solid var(--line) !important; border-radius: 16px !important;
+}
+[data-testid="stExpander"] summary p, [data-testid="stExpander"] summary span { font-weight:700 !important; color:var(--text) !important; }
+
+/* ── Inputs ─────────────────────────────────────────────── */
+[data-baseweb="select"] > div, [data-baseweb="input"] > div, .stTextInput input, .stNumberInput input,
+[data-testid="stSelectbox"] [role="group"],
+[data-testid="stMultiSelect"] [role="group"]:not([aria-label="Selected values"]) {
+    background: var(--surface2) !important; border: 2px solid var(--line) !important; border-radius: 12px !important;
+    color: var(--text) !important;
+}
+[data-testid="stSelectbox"] [role="group"]:focus-within, [data-testid="stMultiSelect"] [role="group"]:focus-within,
+[data-baseweb="select"] > div:focus-within { border-color: var(--lime) !important; }
+[data-baseweb="select"] *, [data-testid="stSelectbox"] input, [data-testid="stMultiSelect"] input,
+[data-testid="stSelectbox"] svg, [data-testid="stMultiSelect"] svg { color: var(--text) !important; font-weight:600; }
+[data-baseweb="tag"], [data-testid="stMultiSelect"] [data-tag], [data-testid="stMultiSelectTag"] {
+    background: var(--lime) !important; border: 2px solid var(--ink) !important; border-radius: 8px !important;
+}
+[data-baseweb="tag"] *, [data-testid="stMultiSelect"] [data-tag] *, [data-testid="stMultiSelectTag"] * { color: var(--ink) !important; font-weight:700; }
+[role="listbox"] [role="option"], [data-baseweb="menu"] li { color: var(--text) !important; font-weight:600; }
+[data-baseweb="slider"] [role="slider"], [data-testid="stSlider"] [role="slider"] {
+    background: var(--lime) !important; border: 2.5px solid var(--ink) !important;
+    width: 22px !important; height: 22px !important; box-shadow: 2px 2px 0 var(--violet) !important;
+}
+[data-testid="stSliderThumbValue"], [data-testid="stThumbValue"] {
+    color: var(--lime) !important; font-family:'Archivo Black',sans-serif;
+}
+[data-testid="stSliderTickBarMin"], [data-testid="stSliderTickBarMax"], [data-testid="stSliderTickBar"] * { color: var(--muted) !important; font-weight:700; }
+.stRadio [role="radiogroup"] label p { font-weight:700; }
+
+/* ── Metrics ────────────────────────────────────────────── */
+[data-testid="stMetric"] {
+    border: var(--bw) solid var(--ink); border-radius: 18px;
+    padding: 0.9rem 1.1rem; box-shadow: 5px 5px 0 var(--text); background: var(--lime);
+}
+[data-testid="stColumn"]:nth-child(4n+2) [data-testid="stMetric"], [data-testid="column"]:nth-child(4n+2) [data-testid="stMetric"] { background: var(--violet); }
+[data-testid="stColumn"]:nth-child(4n+3) [data-testid="stMetric"], [data-testid="column"]:nth-child(4n+3) [data-testid="stMetric"] { background: var(--mint); }
+[data-testid="stColumn"]:nth-child(4n+4) [data-testid="stMetric"], [data-testid="column"]:nth-child(4n+4) [data-testid="stMetric"] { background: var(--sky); }
+[data-testid="stMetric"] * { color: var(--ink) !important; }
+[data-testid="stMetricLabel"] p { font-weight:700 !important; text-transform: uppercase; font-size: 0.8rem !important; letter-spacing: 0.4px; }
+[data-testid="stMetricDelta"] { background: var(--ink); border-radius: 999px; padding: 0.1rem 0.6rem; width: fit-content; }
+[data-testid="stMetricDelta"] * { color: var(--lime) !important; }
+[data-testid^="stMetricDeltaIcon"], [data-testid="stMetricDelta"] svg { display: none !important; }
+
+/* ── Alerts ─────────────────────────────────────────────── */
+[data-testid="stAlertContainer"], [data-testid="stAlert"] > div {
+    border: var(--bw) solid var(--ink) !important; border-radius: 16px !important;
+    box-shadow: 5px 5px 0 var(--text);
+}
+[data-testid="stAlert"] p, [data-testid="stAlert"] strong, [data-testid="stAlert"] svg { color: var(--ink) !important; fill: var(--ink) !important; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) [data-testid="stAlertContainer"],
+[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) > div { background: var(--sky) !important; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) [data-testid="stAlertContainer"],
+[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) > div { background: var(--mint) !important; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) [data-testid="stAlertContainer"],
+[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) > div { background: var(--yellow) !important; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) [data-testid="stAlertContainer"],
+[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) > div { background: var(--coral) !important; }
+
+/* ── Tables / code / charts ─────────────────────────────── */
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+    border: 2px solid var(--line); border-radius: 14px; overflow: hidden;
+}
+[data-testid="stMarkdownContainer"] table { border-collapse: collapse; width: 100%; background: var(--surface); border-radius: 14px; overflow: hidden; }
+[data-testid="stMarkdownContainer"] th { background: var(--lime); color: var(--ink) !important; border: 2px solid var(--ink) !important; font-weight: 800; }
+[data-testid="stMarkdownContainer"] td { border: 2px solid var(--line) !important; color: var(--text); }
+[data-testid="stCode"], .stCodeBlock { border: 2px solid var(--line) !important; border-radius: 14px !important; }
+[data-testid="stImage"] img, [data-testid="stPyplot"] img {
+    border: 2px solid var(--line); border-radius: 18px; box-shadow: 6px 6px 0 var(--lime);
+}
+hr { border-top: 2px dashed var(--line) !important; }
+
+/* ── Footer ─────────────────────────────────────────────── */
+.nb-footer {
+    background: var(--surface); border: 2px solid var(--line); border-radius: 20px;
+    padding: 1.3rem 1.5rem; margin-top: 1.5rem;
+}
+.nb-footer p { color: var(--muted) !important; margin: 0 0 0.6rem 0; font-size: 0.9rem; }
+.nb-footer b { color: var(--lime); }
+
+[data-testid="stSidebar"] { background: var(--surface); border-right: 2px solid var(--line); }
 </style>
 """, unsafe_allow_html=True)
 
@@ -283,10 +488,10 @@ FEATURE_COMPARISON = pd.DataFrame({
 # HELPER FUNCTIONS  (defined before UI so they're available everywhere)
 # ─────────────────────────────────────────────────────────────
 def _ror_label(ror):
-    if ror >= 100:  return "🔴 Very strong"
-    if ror >= 10:   return "🟠 Strong"
-    if ror >= 2:    return "🟡 Moderate"
-    return                  "🟢 Weak / none"
+    if ror >= 100:  return "Very strong"
+    if ror >= 10:   return "Strong"
+    if ror >= 2:    return "Moderate"
+    return                  "Weak / none"
 
 def _get_mechanism(adr, drug_cls):
     mechanisms = {
@@ -312,50 +517,56 @@ def _get_mechanism(adr, drug_cls):
 
 def _render_monitoring_protocols(high_risks):
     protocols = {
-        "Hepatotoxicity": ("#e67e22", "#d35400",
+        "Hepatotoxicity": ("orange", "LV",
             "Monitor ALT/AST monthly. Watch for hepatic decompensation signs."),
-        "Nephrotoxicity":  ("#3498db", "#2980b9",
+        "Nephrotoxicity":  ("sky", "KD",
             "Monitor eGFR and creatinine every 3 months. "
             "Consider dose adjustment if eGFR < 50 mL/min."),
-        "Bone / Tooth":    ("#9b59b6", "#8e44ad",
+        "Bone / Tooth":    ("violet", "BN",
             "DEXA scan annually. Calcium/Vitamin D supplementation. "
             "Dental exam every 6 months."),
-        "Hematologic":     ("#e74c3c", "#c0392b",
+        "Hematologic":     ("pink", "BL",
             "Complete blood count (CBC) every 2 months. Monitor for cytopenias."),
-        "Neurologic":      ("#16a085", "#138d75",
+        "Neurologic":      ("mint", "NR",
             "Assess for peripheral neuropathy. Consider neurological consultation."),
     }
-    st.markdown(
-        "<div style='background:rgba(255,255,255,0.95);padding:1rem;"
-        "border-radius:10px;border-left:4px solid #e74c3c;margin-bottom:1rem;'>"
-        "<h4 style='color:#002244;margin:0 0 0.75rem 0;'>🔍 Monitoring Protocols:</h4>",
-        unsafe_allow_html=True
-    )
+    st.markdown("<span class='nb-section violet'>Monitoring Protocols</span>",
+                unsafe_allow_html=True)
     for risk in high_risks:
         if risk in protocols:
-            c1, c2, text = protocols[risk]
+            tone, icon, text = protocols[risk]
             st.markdown(
-                f"<div style='background:linear-gradient(135deg,{c1} 0%,{c2} 100%);"
-                f"padding:0.8rem;border-radius:8px;margin-bottom:0.75rem;'>"
-                f"<p style='color:white;margin:0;font-weight:600;'>"
-                f"<strong>{risk}:</strong> {text}</p></div>",
+                f"<div class='nb-card {tone}'>"
+                f"<h4>{risk}</h4><p>{text}</p></div>",
                 unsafe_allow_html=True
             )
-    st.markdown("</div>", unsafe_allow_html=True)
+
+
+def section(title, tone=""):
+    st.markdown(f"<span class='nb-section {tone}'>{title}</span>", unsafe_allow_html=True)
 
 # ─────────────────────────────────────────────────────────────
 # HEADER
 # ─────────────────────────────────────────────────────────────
 st.markdown("""
-<div class="main-header">
-    <h1>⚕️ Clinical ADR Predictor</h1>
-    <p>Hepatitis B Adverse Drug Reaction Risk Assessment System</p>
+<div class="nb-hero">
+    <span class="nb-tag">Clinical Decision Support</span>
+    <h1>Hepatitis B <span class="hl">ADR Risk</span> Predictor</h1>
+    <p class="sub">Assess a patient's risk of liver, kidney, bone, blood and nerve
+    adverse drug reactions before starting or adjusting antiviral therapy.</p>
+    <div class="nb-stats">
+        <div class="nb-stat"><b>169,565</b><span>Patients · FAERS</span></div>
+        <div class="nb-stat"><b>0.922</b><span>Mean AUC</span></div>
+        <div class="nb-stat"><b>5</b><span>Organ systems</span></div>
+    </div>
+    <div class="nb-sticker s1">Safer<br>Antiviral<br>Therapy</div>
+    <div class="nb-sticker s2">Research use</div>
 </div>
 """, unsafe_allow_html=True)
 
 model, scaler = load_model_resources()
 if model is None:
-    st.error("🚨 Model files not found. Ensure 'adr_classifier.pkl' and "
+    st.error("Model files not found. Ensure 'adr_classifier.pkl' and "
              "'feature_scaler.pkl' are in the 'phase3_models' directory.")
     st.stop()
 
@@ -363,8 +574,8 @@ if model is None:
 # MAIN TABS
 # ─────────────────────────────────────────────────────────────
 tab_predict, tab_validation = st.tabs([
-    " Risk Prediction",
-    " Model Validation",
+    "Risk Prediction",
+    "Model Validation",
 ])
 
 # ═════════════════════════════════════════════════════════════
@@ -374,14 +585,14 @@ with tab_predict:
     col_input, col_results = st.columns([1, 2])
 
     with col_input:
-        st.markdown("### Patient Data")
+        section("Patient Data")
 
-        with st.container(border=True):
+        with st.container(border=True, key="patient_form"):
             # ── Demographics ──────────────────────────────
             age = st.slider("Patient Age", 18, 90, 45)
             sex = st.radio("Sex", ["Male", "Female"], horizontal=True)
 
-            st.markdown("#### Clinical Context")
+            section("Clinical Context", "plain")
             cohort = st.selectbox(
                 "Patient Cohort",
                 ["HBV Monoinfection", "HIV/HBV Coinfection",
@@ -395,7 +606,7 @@ with tab_predict:
             )
 
             # ── Treatment ─────────────────────────────────
-            st.markdown("#### Treatment Plan")
+            section("Treatment Plan", "plain")
             drug = st.selectbox(
                 "HBV Antiviral Drug",
                 ["TENOFOVIR", "ENTECAVIR", "LAMIVUDINE",
@@ -405,8 +616,7 @@ with tab_predict:
             # ── Drug-specific risk info box ────────────────
             risks = DRUG_ADR_RISKS[drug]
             st.markdown(
-                f"<div style='background:rgba(0,68,136,0.07);border-radius:8px;"
-                f"padding:0.7rem 1rem;margin:0.5rem 0;font-size:0.82rem;'>"
+                f"<div class='nb-card lime' style='font-size:0.88rem;padding:0.8rem 1rem;'>"
                 f"<b>Phase 2 signal (ROR):</b><br>"
                 f" Hepatotoxicity: <b>{risks['drug_risk_hepatotoxicity']:.1f}</b> &nbsp;|&nbsp; "
                 f" Nephrotoxicity: <b>{risks['drug_risk_nephrotoxicity']:.1f}</b><br>"
@@ -425,7 +635,7 @@ with tab_predict:
             )
 
             # ── Concomitant medications ───────────────────
-            st.markdown("#### Co-medications")
+            section("Co-medications", "plain")
             st.caption("Select all medications the patient is currently taking:")
             selected_comedications = st.multiselect(
                 "Concomitant drugs",
@@ -436,7 +646,7 @@ with tab_predict:
                 label_visibility="collapsed"
             )
 
-        predict_btn = st.button(" Calculate Risk Profile", use_container_width=True)
+        predict_btn = st.button("Calculate Risk Profile", use_container_width=True)
 
     # ── Results Column ─────────────────────────────────────────────────────────
     with col_results:
@@ -524,17 +734,15 @@ with tab_predict:
                     comedication_flags[adr] = (max_mult, flagged_drug)
 
             # ── 4. Display Results ─────────────────────────
-            st.markdown("### Risk Assessment Results")
+            section("Risk Assessment Results")
 
             # Patient summary
             comeds_str = (f" + {len(selected_comedications)} co-med(s)"
                           if selected_comedications else "")
             st.markdown(
-                f"<div style='background:rgba(255,255,255,0.95);padding:1rem;"
-                f"border-radius:10px;margin-bottom:1rem;"
-                f"box-shadow:0 2px 8px rgba(0,0,0,0.1);'>"
-                f"<h4 style='margin:0;color:#002244;'>Patient Profile</h4>"
-                f"<p style='margin:0.5rem 0 0 0;color:#2c3e50;'>"
+                f"<div class='nb-card violet'>"
+                f"<span class='k'>Patient Profile</span>"
+                f"<p style='font-size:1.15rem;margin-top:0.2rem;font-weight:700;'>"
                 f"<strong>{age}yr {sex}</strong> · {cohort} · "
                 f"{drug}{comeds_str}</p>"
                 f"</div>",
@@ -551,11 +759,11 @@ with tab_predict:
                 label = ADR_DISPLAY[cat]
 
                 if pct > 50:
-                    level, css, icon, color = "High",   "risk-high",   "🔴", "#e74c3c"
+                    level, css, icon, color = "High",   "risk-high",   "", CORAL
                 elif pct > 30:
-                    level, css, icon, color = "Medium", "risk-medium", "🟡", "#f1c40f"
+                    level, css, icon, color = "Medium", "risk-medium", "", YELLOW
                 else:
-                    level, css, icon, color = "Low",    "risk-low",    "🟢", "#2ecc71"
+                    level, css, icon, color = "Low",    "risk-low",    "", MINT
 
                 # Show adjustment arrow if concomitant drug raised the risk
                 flag = comedication_flags.get(cat)
@@ -563,8 +771,8 @@ with tab_predict:
                 if flag:
                     diff = pct - base_pct
                     delta_html = (
-                        f"<span style='font-size:0.75rem;color:#e74c3c;'>"
-                        f"▲ +{diff:.1f}% ({flag[1]})</span>"
+                        f"<span class='rc-delta'>"
+                        f"▲ +{diff:.1f}% from {flag[1]}</span>"
                     )
 
                 risk_data.append({"Category": label, "Probability": pct, "Color": color})
@@ -572,36 +780,38 @@ with tab_predict:
                 with (grid1 if idx % 2 == 0 else grid2):
                     st.markdown(
                         f"<div class='result-card {css}'>"
-                        f"<h3 style='margin:0;font-size:1rem;color:#002244;font-weight:700;'>{label}</h3>"
-                        f"<div style='display:flex;align-items:baseline;"
-                        f"justify-content:space-between;margin-top:0.5rem;'>"
-                        f"<span style='font-size:1.8rem;font-weight:bold;color:{color};'>{pct:.1f}%</span>"
-                        f"<span style='font-size:0.9rem;color:#2c3e50;font-weight:600;'>"
-                        f"{icon} {level} Risk</span>"
-                        f"</div>{delta_html}"
+                        f"<div class='rc-top'><span class='rc-name'>{label}</span>"
+                        f"<span class='rc-badge'>{level} Risk</span></div>"
+                        f"<div class='rc-pct'>{pct:.1f}%</div>"
+                        f"<div class='rc-bar'><div style='width:{min(pct,100):.1f}%'></div></div>"
+                        f"{delta_html}"
                         f"</div>",
                         unsafe_allow_html=True
                     )
 
             # ── Bar chart ──────────────────────────────────
-            st.markdown("#### Comparative Risk Analysis")
+            section("Comparative Risk Analysis", "plain")
             df_risk = pd.DataFrame(risk_data)
             fig, ax = plt.subplots(figsize=(8, 4))
-            fig.patch.set_facecolor('white')
-            ax.patch.set_facecolor('white')
-            sns.barplot(data=df_risk, x="Probability", y="Category",
-                        palette=[d['Color'] for d in risk_data], ax=ax)
+            bars_p = ax.barh(df_risk["Category"], df_risk["Probability"],
+                             color=df_risk["Color"], edgecolor=INK, linewidth=2.5,
+                             height=0.62)
+            ax.invert_yaxis()
             ax.set_xlim(0, 100)
-            ax.set_xlabel("Probability (%)", fontweight='bold')
+            ax.set_xlabel("Probability (%)")
             ax.set_ylabel("")
-            sns.despine(left=True, bottom=True)
-            ax.grid(axis='x', alpha=0.3, linestyle='--')
+            for b_, v_ in zip(bars_p, df_risk["Probability"]):
+                ax.text(b_.get_width() + 1.5, b_.get_y() + b_.get_height()/2,
+                        f"{v_:.1f}%", va='center', fontsize=11, fontweight='bold')
+            sns.despine(ax=ax)
+            ax.grid(axis='x', alpha=0.25, linestyle='--')
+            fig.tight_layout()
             st.pyplot(fig)
             plt.close()
 
             # ── Co-medication interaction panel ────────────
             if selected_comedications:
-                st.markdown("####  Drug Interaction Analysis")
+                section("Drug Interaction Analysis", "violet")
                 st.caption(
                     "These co-medications amplify specific ADR pathways through "
                     "shared biological mechanisms."
@@ -650,18 +860,15 @@ with tab_predict:
                              use_container_width=True, hide_index=True)
 
             # ── Clinical Recommendations ───────────────────
-            st.markdown("### Clinical Recommendations")
+            section("Clinical Recommendations")
             high_risks   = [d['Category'] for d in risk_data if d['Probability'] > 50]
             medium_risks = [d['Category'] for d in risk_data if 30 < d['Probability'] <= 50]
 
             if high_risks:
                 st.markdown(
-                    f"<div style='background:linear-gradient(135deg,#e74c3c 0%,#c0392b 100%);"
-                    f"padding:1.2rem;border-radius:10px;margin-bottom:1rem;"
-                    f"box-shadow:0 4px 12px rgba(231,76,60,0.3);'>"
-                    f"<p style='color:white;font-weight:700;font-size:1.1rem;margin:0 0 0.5rem 0;'>"
-                    f"⚠️ Action Required</p>"
-                    f"<p style='color:white;margin:0;'>High risk for "
+                    f"<div class='nb-card coral'>"
+                    f"<h4>Action Required</h4>"
+                    f"<p>High risk for "
                     f"<strong>{', '.join(high_risks)}</strong>. "
                     f"Consider alternative therapy or enhanced monitoring.</p>"
                     f"</div>",
@@ -671,12 +878,9 @@ with tab_predict:
 
             if medium_risks:
                 st.markdown(
-                    f"<div style='background:linear-gradient(135deg,#f39c12 0%,#e67e22 100%);"
-                    f"padding:1.2rem;border-radius:10px;margin-bottom:1rem;"
-                    f"box-shadow:0 4px 12px rgba(243,156,18,0.3);'>"
-                    f"<p style='color:white;font-weight:700;font-size:1.1rem;margin:0 0 0.5rem 0;'>"
-                    f"ℹ️ Moderate Risk</p>"
-                    f"<p style='color:white;margin:0;'>"
+                    f"<div class='nb-card yellow'>"
+                    f"<h4>Moderate Risk</h4>"
+                    f"<p>"
                     f"<strong>{', '.join(medium_risks)}</strong>. "
                     f"Implement standard monitoring protocols.</p>"
                     f"</div>",
@@ -685,19 +889,37 @@ with tab_predict:
 
             if not high_risks and not medium_risks:
                 st.markdown(
-                    "<div style='background:linear-gradient(135deg,#27ae60 0%,#229954 100%);"
-                    "padding:1.2rem;border-radius:10px;margin-bottom:1rem;"
-                    "box-shadow:0 4px 12px rgba(39,174,96,0.3);'>"
-                    "<p style='color:white;font-weight:700;font-size:1.1rem;margin:0 0 0.5rem 0;'>"
-                    "✅ Low Risk Profile</p>"
-                    "<p style='color:white;margin:0;'>No high-risk categories detected. "
+                    "<div class='nb-card mint'>"
+                    "<h4>Low Risk Profile</h4>"
+                    "<p>No high-risk categories detected. "
                     "Proceed with standard monitoring protocols.</p>"
                     "</div>",
                     unsafe_allow_html=True
                 )
         else:
             # Placeholder before prediction
-            st.info(" Fill in patient details and click **Calculate Risk Profile**")
+            organs = [("orange", "LV", "Liver", "Hepatotoxicity"),
+                      ("sky",    "KD", "Kidney", "Nephrotoxicity"),
+                      ("violet", "BN", "Bone", "Bone / Tooth"),
+                      ("pink",   "BL", "Blood", "Hematologic"),
+                      ("mint",   "NR", "Nerves", "Neurologic")]
+            organ_html = "".join(
+                f"<div class='nb-card {c}' style='margin:0;'><div class='nb-organ'>"
+                f"<span class='ico'>{ab}</span><div><h4 style='margin:0 !important;'>{t}</h4>"
+                f"<p style='font-size:0.85rem;font-weight:600;'>{sub}</p></div></div></div>"
+                for c, ab, t, sub in organs
+            )
+            st.markdown(
+                "<div class='nb-card' style='padding:1.6rem;border-width:2px;'>"
+                "<span class='k' style='color:var(--lime);opacity:1;'>Get started</span>"
+                "<h4 style='font-size:1.6rem !important;margin-top:0.3rem !important;'>Enter patient details</h4>"
+                "<p style='color:var(--muted) !important;font-size:1.02rem;'>Complete the form and select "
+                "<b style='color:var(--lime);'>Calculate Risk Profile</b> to generate a risk "
+                "assessment across five organ systems.</p></div>"
+                "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));"
+                f"gap:1rem;margin-bottom:1.4rem;'>{organ_html}</div>",
+                unsafe_allow_html=True
+            )
             with st.expander("What's new in this version?"):
                 st.markdown("""
 **Drug-specific ADR risk scores** (replacing polypharmacy count):
@@ -721,21 +943,21 @@ with tab_predict:
 # TAB 2 — VALIDATION
 # ═════════════════════════════════════════════════════════════
 with tab_validation:
-    st.markdown("##  Model Validation Results")
+    section("Model Validation Results", "violet")
     st.markdown(
         "Comprehensive validation showing how the model performs on "
         "**future unseen data** and how upgraded features compare."
     )
 
     v_tab1, v_tab2, v_tab3 = st.tabs([
-        " Temporal Validation",
-        " Feature Upgrade",
-        " Population Risk Flags",
+        "Temporal Validation",
+        "Feature Upgrade",
+        "Population Risk Flags",
     ])
 
     # ── Temporal Validation ────────────────────────────────────────────────────
     with v_tab1:
-        st.markdown("### Trained on 2020–2022  ·  Tested on 2023–2024")
+        section("Trained on 2020–2022 · Tested on 2023–2024")
         st.info(
             "**What this means:** The model was trained only on historical FAERS reports "
             "(94,200 patients) and then tested on a completely separate future period "
@@ -753,16 +975,15 @@ with tab_validation:
 
         # AUC chart
         fig_auc, ax_auc = plt.subplots(figsize=(9, 4))
-        fig_auc.patch.set_facecolor('white')
-        colors_auc = ['#1a5276' if v >= 0.9 else '#2980b9' if v >= 0.8 else '#85c1e9'
+        colors_auc = [LIME if v >= 0.9 else VIOLET if v >= 0.8 else SKY
                       for v in TEMPORAL_RESULTS['AUC']]
         bars = ax_auc.bar(TEMPORAL_RESULTS['ADR'], TEMPORAL_RESULTS['AUC'],
-                          color=colors_auc, edgecolor='white', linewidth=1.5)
+                          color=colors_auc, edgecolor=INK, linewidth=2.5)
         ax_auc.set_ylim(0.75, 1.02)
         ax_auc.set_ylabel('AUC', fontweight='bold')
         ax_auc.set_title('AUC by ADR Type — Temporal Validation (2023–2024 test set)',
                          fontweight='bold', pad=12)
-        ax_auc.axhline(0.80, color='orange', linestyle='--', linewidth=1.5,
+        ax_auc.axhline(0.80, color=TEXT, linestyle='--', linewidth=2,
                        label='Min. threshold (0.80)')
         ax_auc.legend(fontsize=9)
         for bar, val in zip(bars, TEMPORAL_RESULTS['AUC']):
@@ -775,16 +996,15 @@ with tab_validation:
 
         # Recall chart
         fig_rec, ax_rec = plt.subplots(figsize=(9, 4))
-        fig_rec.patch.set_facecolor('white')
-        colors_rec = ['#1e8449' if v >= 0.8 else '#27ae60' if v >= 0.4 else '#a9dfbf'
+        colors_rec = [MINT if v >= 0.8 else YELLOW if v >= 0.4 else PINK
                       for v in TEMPORAL_RESULTS['Recall']]
         bars_r = ax_rec.bar(TEMPORAL_RESULTS['ADR'], TEMPORAL_RESULTS['Recall'],
-                            color=colors_rec, edgecolor='white', linewidth=1.5)
+                            color=colors_rec, edgecolor=INK, linewidth=2.5)
         ax_rec.set_ylim(0, 1.15)
         ax_rec.set_ylabel('Recall', fontweight='bold')
         ax_rec.set_title('Recall (Clinical Catch Rate) — How many real ADR cases are caught',
                          fontweight='bold', pad=12)
-        ax_rec.axhline(0.80, color='red', linestyle='--', linewidth=1.5,
+        ax_rec.axhline(0.80, color=CORAL, linestyle='--', linewidth=2.5,
                        label='Target recall (80%)')
         ax_rec.legend(fontsize=9)
         for bar, val in zip(bars_r, TEMPORAL_RESULTS['Recall']):
@@ -795,17 +1015,17 @@ with tab_validation:
         st.pyplot(fig_rec, use_container_width=True)
         plt.close()
 
-        st.markdown("#### Complete Results")
+        section("Complete Results", "plain")
         st.dataframe(
             TEMPORAL_RESULTS.style
-                .background_gradient(subset=['AUC', 'Recall'], cmap='YlGn')
+                .background_gradient(subset=['AUC', 'Recall'], cmap='YlGn', vmin=0, vmax=1.4)
                 .format({'AUC': '{:.3f}', 'Recall': '{:.3f}',
                          'Precision': '{:.3f}', 'F1': '{:.3f}'}),
             use_container_width=True, hide_index=True
         )
 
         st.success(
-            "💡 **Why temporal validation matters:** Standard cross-validation shuffles "
+            "**Why temporal validation matters:** Standard cross-validation shuffles "
             "data randomly — the model can accidentally 'see' future reports during "
             "training. Temporal validation is the honest version: train on the past, "
             "test on the future. Nephrotoxicity and Bone/Tooth generalise strongly. "
@@ -815,18 +1035,18 @@ with tab_validation:
 
     # ── Feature Upgrade ────────────────────────────────────────────────────────
     with v_tab2:
-        st.markdown("### From Polypharmacy Count → Drug-Specific ADR Risk")
+        section("From Polypharmacy Count → Drug-Specific ADR Risk")
 
         col_old, col_new = st.columns(2)
         with col_old:
-            st.markdown("####  Old Approach")
+            section("Old Approach", "plain")
             st.code("polypharmacy_count = 5", language="text")
             st.markdown(
                 "Treats aspirin and cisplatin as identical.  \n"
                 "No information about which drugs or their toxicity profiles."
             )
         with col_new:
-            st.markdown("####  New Approach")
+            section("New Approach", "mint")
             st.code(
                 "drug_risk_nephrotoxicity     = 28.4\n"
                 "drug_risk_tooth_loss         = 2596\n"
@@ -842,11 +1062,10 @@ with tab_validation:
         st.markdown("---")
 
         fig_comp, ax_comp = plt.subplots(figsize=(9, 4))
-        fig_comp.patch.set_facecolor('white')
         short_labels = ['A: Polypharmacy\ncount', 'B: + HBV drug\nrisk', 'C: + Concomitant\ndrug risk']
-        comp_colors  = ['#5d6d7e', '#1a5276', '#117a65']
+        comp_colors  = [SKY, VIOLET, LIME]
         bars_c = ax_comp.bar(short_labels, FEATURE_COMPARISON['AUC'],
-                             color=comp_colors, edgecolor='white', linewidth=1.5)
+                             color=comp_colors, edgecolor=INK, linewidth=2.5)
         ax_comp.set_ylim(0.975, 0.983)
         ax_comp.set_ylabel('AUC (5-fold CV)', fontweight='bold')
         ax_comp.set_title('Model AUC by Feature Set (5-fold cross-validation)',
@@ -864,7 +1083,7 @@ with tab_validation:
         col_m2.metric("Drug-specific risk AUC",    "0.922", "+1.83%")
 
         st.markdown("---")
-        st.markdown("#### What Each New Feature Captures")
+        section("What Each New Feature Captures", "plain")
         st.dataframe(pd.DataFrame({
             'Feature': [
                 'drug_risk_nephrotoxicity',
@@ -886,7 +1105,7 @@ with tab_validation:
 
     # ── Population Risk Flags ──────────────────────────────────────────────────
     with v_tab3:
-        st.markdown("### Co-medication Risk in Your FAERS Cohort (441,915 patients)")
+        section("Co-medication Risk in Your FAERS Cohort (441,915 patients)")
 
         flag_df = pd.DataFrame({
             'Co-medication Risk':     [
@@ -901,11 +1120,10 @@ with tab_validation:
         })
 
         fig_flags, ax_flags = plt.subplots(figsize=(10, 5))
-        fig_flags.patch.set_facecolor('white')
         sorted_df   = flag_df.sort_values('Patients')
-        flag_colors = ['#e74c3c','#c0392b','#922b21','#7b241c','#641e16'][:len(sorted_df)]
+        flag_colors = [MINT, SKY, PINK, VIOLET, LIME][:len(sorted_df)]
         bars_f = ax_flags.barh(sorted_df['Co-medication Risk'], sorted_df['Patients'],
-                               color=flag_colors, edgecolor='white', linewidth=1.2)
+                               color=flag_colors, edgecolor=INK, linewidth=2.5)
         ax_flags.set_xlabel('Number of Patients', fontweight='bold')
         ax_flags.set_title('Patients with Clinically Significant Co-medication Risk Flags',
                            fontweight='bold', pad=12)
@@ -926,14 +1144,14 @@ with tab_validation:
         c3.metric("Bone-risk co-med",    "133,306", "30.2% of cohort")
 
         st.warning(
-            "⚠️ **Clinical implication:** 1 in 5 HBV patients are on co-medications "
+            "**Clinical implication:** 1 in 5 HBV patients are on co-medications "
             "that independently amplify nephrotoxicity risk. 30% are on medications "
             "that compound bone density loss — a major concern for long-term Tenofovir "
             "users. These patients would not have been flagged by polypharmacy count alone."
         )
 
         st.markdown("---")
-        st.markdown("#### Risk Amplification Example")
+        section("Risk Amplification Example", "plain")
         st.markdown("""
 | Patient Scenario | Base ADR Risk | Co-medication | Amplified Risk | Mechanism |
 |---|---|---|---|---|
@@ -947,16 +1165,15 @@ with tab_validation:
 # ─────────────────────────────────────────────────────────────
 # DISCLAIMER
 # ─────────────────────────────────────────────────────────────
-st.divider()
-st.caption("""
-⚠️ **Disclaimer**: Research and educational purposes only. Does NOT replace professional \
-medical judgment. Model optimised for high sensitivity (88% recall / 33% precision) — \
-may over-predict risk to avoid missing true cases.
-
-📊 **Model Performance (cross-validation)**: Mean AUC 0.922 (range 0.859–0.975)  |  \
-Temporal validation mean AUC 0.881 (trained 2020–2022, tested 2023–2024)  |  \
-Training data: FDA FAERS 2020–2024, 169,565 patients
-
-🔬 **Feature Upgrade**: Drug-specific ADR risk (from Phase 2 FAERS ROR analysis) + \
-Concomitant drug interaction layer replaced generic polypharmacy count. AUC improvement: +1.83%.
-""")
+st.markdown("""
+<div class="nb-footer">
+<p><b>Disclaimer:</b> Research and educational purposes only. Does NOT replace professional
+medical judgment. Model optimised for high sensitivity (88% recall / 33% precision) —
+may over-predict risk to avoid missing true cases.</p>
+<p><b>Model Performance (cross-validation):</b> Mean AUC 0.922 (range 0.859–0.975) ·
+Temporal validation mean AUC 0.881 (trained 2020–2022, tested 2023–2024) ·
+Training data: FDA FAERS 2020–2024, 169,565 patients</p>
+<p style="margin:0;"><b>Feature Upgrade:</b> Drug-specific ADR risk (from Phase 2 FAERS ROR analysis) +
+Concomitant drug interaction layer replaced generic polypharmacy count. AUC improvement: +1.83%.</p>
+</div>
+""", unsafe_allow_html=True)
